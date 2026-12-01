@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import logoRat from '../../assets/logo_rat.png';
 import ScrollToTop from '../utils/scrollToTop';
 
-export type HomeSection = 'home' | 'contact' | 'songs' | 'epk';
+export type HomeSection = 'home' | 'shows' | 'contact' | 'songs' | 'epk';
 
 type Props = {
   onSection?: (section: HomeSection) => void;
@@ -14,6 +14,7 @@ type Props = {
 
 const sections: { id: HomeSection | 'media'; label: string }[] = [
   { id: 'home', label: 'Home' },
+  { id: 'shows', label: 'Shows' },
   { id: 'media', label: 'Media' },
   { id: 'contact', label: 'Contact' },
   { id: 'songs', label: 'Songs' },

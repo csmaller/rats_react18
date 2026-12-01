@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import logoRat from '../assets/logo_rat.png';
 import MemberPhotoLink, { memberPath } from '../shared/components/MemberPhotoLink';
 import { epkUrl, songsPdfUrl } from '../shared/utils/url';
+import { trackEvent } from '../shared/utils/trackPage';
 
 type ListenLink = {
   title: string;
@@ -101,7 +102,7 @@ export default function Epk({ embedded = false }: { embedded?: boolean }) {
           </Typography>
         ))}
         <Typography sx={{ mt: 2 }}>
-          <MuiLink href={songsPdfUrl} color="secondary">
+          <MuiLink href={songsPdfUrl} color="secondary" onClick={() => trackEvent('/event/epk-song-list')}>
             Download Set List and Booking Information
           </MuiLink>
         </Typography>

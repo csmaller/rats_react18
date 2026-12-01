@@ -5,7 +5,9 @@
 @section('content')
     <div class="toolbar">
         <h1>Lineup</h1>
-        <a class="button" href="{{ route('admin.lineup.create') }}">Add member</a>
+        @if (auth()->user()?->isAdmin())
+            <a class="button" href="{{ route('admin.lineup.create') }}">Add member</a>
+        @endif
     </div>
 
     <p class="hint">Name, instruments, short bio, and photos show on the site. One photo is the main image. With no published members, Lineup stays hidden.</p>
@@ -34,11 +36,13 @@
                         </td>
                         <td class="actions">
                             <a class="button ghost" href="{{ route('admin.lineup.edit', $member) }}">Edit</a>
-                            <form method="POST" action="{{ route('admin.lineup.destroy', $member) }}" onsubmit="return confirm('Remove this member from the lineup?')">
-                                @csrf
-                                @method('DELETE')
-                                <button class="danger" type="submit">Delete</button>
-                            </form>
+                            @if (auth()->user()?->isAdmin())
+                                <form method="POST" action="{{ route('admin.lineup.destroy', $member) }}" onsubmit="return confirm('Remove this member from the lineup?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="danger" type="submit">Delete</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty

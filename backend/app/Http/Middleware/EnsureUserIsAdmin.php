@@ -2,10 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\UserType;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
@@ -14,13 +12,9 @@ class EnsureUserIsAdmin
     {
         $user = $request->user();
 
-        if ($user === null || $user->userType?->name !== UserType::ADMIN) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('admin.login')->withErrors([
-                'email' => 'This account cannot access the admin.',
+        if ($user === null || ! $user->isAdmin()) {
+            return redirect()->route('admin.songs.index')->withErrors([
+                'email' => 'That page is only for admins.',
             ]);
         }
 

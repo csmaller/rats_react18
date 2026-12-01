@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\GigController;
 use App\Http\Controllers\EpkController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PageViewController;
 use App\Http\Requests\Admin\YouTubeLinkRequest;
 use App\Models\FeaturedVideo;
 use App\Models\MediaLink;
@@ -20,6 +22,8 @@ Route::get('/songs', function () {
 Route::get('/epk', EpkController::class);
 Route::get('/members/{biography:slug}', [MemberController::class, 'show']);
 
+Route::post('/page-views', [PageViewController::class, 'store'])->middleware('throttle:120,1');
+
 Route::get('/contact', [ContactController::class, 'show']);
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1');
 
@@ -31,6 +35,7 @@ Route::get('/videos', function () {
             ->where('is_published', true)
             ->orderBy('sort_order')
             ->orderBy('title')
+            ->orderBy('id')
             ->get(['title', 'url'])
             ->map(function (MediaLink $link): ?array {
                 $id = YouTubeLinkRequest::videoId($link->url);
@@ -49,6 +54,10 @@ Route::get('/videos', function () {
             ->values(),
     ];
 });
+
+Route::get('/gigs', [GigController::class, 'upcoming']);
+Route::get('/gigs/archive', [GigController::class, 'archive']);
+Route::get('/gigs/schedule', [GigController::class, 'schedule']);
 
 Route::get('/main-video', function () {
     $video = FeaturedVideo::query()

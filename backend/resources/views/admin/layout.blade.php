@@ -4,19 +4,37 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Admin') — RATS</title>
-    <link rel="stylesheet" href="{{ asset('admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin.css') }}?v=20261201-5">
 </head>
 <body>
     <header class="top">
         <a class="brand" href="{{ route('admin.songs.index') }}">RA<span>TS</span></a>
         <nav class="admin-nav">
+            @if (auth()->user()?->isAdmin())
+                <a href="{{ route('admin.analytics') }}">Analytics</a>
+            @endif
+            <a href="{{ route('admin.messages.index') }}">
+                Messages
+                @if (($unreadMessages ?? 0) > 0)
+                    <span class="nav-count">{{ $unreadMessages }}</span>
+                @endif
+            </a>
+            @if (auth()->user()?->isAdmin())
+                <a href="{{ route('admin.users.index') }}">Users</a>
+            @endif
             <a href="{{ route('admin.songs.index') }}">Set list</a>
-            <a href="{{ route('admin.about.edit') }}">Biography</a>
+            @if (auth()->user()?->isAdmin())
+                <a href="{{ route('admin.about.edit') }}">Biography</a>
+            @endif
             <a href="{{ route('admin.lineup.index') }}">Lineup</a>
-            <a href="{{ route('admin.soundcloud.index') }}">Listen</a>
-            <a href="{{ route('admin.booking.edit') }}">Booking</a>
-            <a href="{{ route('admin.video.edit') }}">Main video</a>
-            <a href="{{ route('admin.youtube.index') }}">Videos</a>
+            @if (auth()->user()?->isAdmin())
+                <a href="{{ route('admin.soundcloud.index') }}">Listen</a>
+                <a href="{{ route('admin.booking.edit') }}">Booking</a>
+                <a href="{{ route('admin.video.edit') }}">Main video</a>
+                <a href="{{ route('admin.youtube.index') }}">Videos</a>
+                <a href="{{ route('admin.gigs.index') }}">Gigs</a>
+                <a href="{{ route('admin.instagram.edit') }}">Instagram</a>
+            @endif
         </nav>
         <p>Backstage</p>
         @auth

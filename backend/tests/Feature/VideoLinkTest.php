@@ -69,4 +69,104 @@ class VideoLinkTest extends TestCase
             MediaLink::query()->where('platform', 'youtube')->where('url', 'https://youtu.be/LhsGpiRIk4A')->first()
         );
     }
+
+    public function test_choosing_an_order_shifts_the_video_already_in_that_spot(): void
+    {
+        Http::fake([
+            'www.youtube.com/oembed*' => Http::response(['title' => 'Walking on Sunshine'], 200),
+        ]);
+
+        $first = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/bbE6UXscLHk')->firstOrFail();
+        $second = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/LhsGpiRIk4A')->firstOrFail();
+
+        $this->actingAs(User::factory()->create())
+            ->put('/admin/youtube/'.$first->id, [
+                'title' => $first->title,
+                'url' => $first->url,
+                'sort_order' => 2,
+                'is_published' => '1',
+            ])
+            ->assertRedirect('/admin/youtube');
+
+        $this->assertSame(2, $first->fresh()->sort_order);
+        $this->assertSame(1, $second->fresh()->sort_order);
+    }
+
+    public function test_saving_without_an_order_change_leaves_the_other_videos(): void
+    {
+        Http::fake([
+            'www.youtube.com/oembed*' => Http::response(['title' => '90s Medley'], 200),
+        ]);
+
+        $first = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/bbE6UXscLHk')->firstOrFail();
+        $second = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/LhsGpiRIk4A')->firstOrFail();
+
+        $this->actingAs(User::factory()->create())
+            ->put('/admin/youtube/'.$second->id, [
+                'title' => '90s Medley live',
+                'url' => $second->url,
+                'sort_order' => 2,
+                'is_published' => '1',
+            ])
+            ->assertRedirect('/admin/youtube');
+
+        $this->assertSame(1, $first->fresh()->sort_order);
+        $this->assertSame(2, $second->fresh()->sort_order);
+        $this->assertSame('90s Medley live', $second->fresh()->title);
+    }
+
+    public function test_saving_a_shared_order_moves_the_other_video_down(): void
+    {
+        Http::fake([
+            'www.youtube.com/oembed*' => Http::response(['title' => '90s Medley'], 200),
+        ]);
+
+        $first = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/bbE6UXscLHk')->firstOrFail();
+        $second = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/LhsGpiRIk4A')->firstOrFail();
+        $second->update(['sort_order' => 2]);
+        $first->update(['sort_order' => 2]);
+
+        $this->actingAs(User::factory()->create())
+            ->put('/admin/youtube/'.$first->id, [
+                'title' => $first->title,
+                'url' => $first->url,
+                'sort_order' => 2,
+                'is_published' => '1',
+            ])
+            ->assertRedirect('/admin/youtube');
+
+        $this->assertSame(2, $first->fresh()->sort_order);
+        $this->assertSame(1, $second->fresh()->sort_order);
+    }
+
+    public function test_moving_a_later_video_into_a_spot_shifts_the_one_there_down(): void
+    {
+        Http::fake([
+            'www.youtube.com/oembed*' => Http::response(['title' => 'Casey Jones'], 200),
+        ]);
+
+        $first = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/bbE6UXscLHk')->firstOrFail();
+        $second = MediaLink::query()->where('url', 'https://www.youtube.com/shorts/LhsGpiRIk4A')->firstOrFail();
+        $third = MediaLink::query()->create([
+            'type' => MediaLink::TYPE_VIDEO,
+            'platform' => 'youtube',
+            'title' => 'Casey Jones',
+            'url' => 'https://www.youtube.com/shorts/p5gZzs1aHfE',
+            'sort_order' => 3,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->put('/admin/youtube/'.$third->id, [
+                'title' => $third->title,
+                'url' => $third->url,
+                'sort_order' => 2,
+                'is_published' => '1',
+            ])
+            ->assertRedirect('/admin/youtube');
+
+        $this->assertSame(1, $first->fresh()->sort_order);
+        $this->assertSame(2, $third->fresh()->sort_order);
+        $this->assertSame(3, $second->fresh()->sort_order);
+    }
 }

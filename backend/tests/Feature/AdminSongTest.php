@@ -76,15 +76,33 @@ class AdminSongTest extends TestCase
         $this->assertAuthenticated();
     }
 
-    public function test_guest_user_cannot_open_the_admin(): void
+    public function test_guest_user_can_open_the_set_list_but_not_the_rest_of_the_desk(): void
     {
         $guest = User::factory()->create(['user_type_id' => 2]);
+        $song = \App\Models\Song::query()->create([
+            'title' => 'Badfish',
+            'artist' => 'Sublime',
+            'sort_order' => 1,
+            'is_published' => true,
+        ]);
 
         $this->actingAs($guest)
             ->get('/admin/songs')
-            ->assertRedirect('/admin/login');
+            ->assertOk()
+            ->assertSee('canEditSongs = false', false)
+            ->assertDontSee('>Edit<', false);
 
-        $this->assertGuest();
+        $this->put('/admin/songs/'.$song->id, [
+            'title' => 'Changed',
+            'artist' => 'Sublime',
+            'sort_order' => 1,
+            'is_published' => true,
+        ])->assertRedirect('/admin/songs');
+        $this->assertSame('Badfish', $song->fresh()->title);
+        $this->assertAuthenticated();
+
+        $this->get('/admin/analytics')->assertRedirect('/admin/songs');
+        $this->get('/admin/users')->assertRedirect('/admin/songs');
     }
 
     public function test_logout_returns_to_the_main_site(): void

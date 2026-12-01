@@ -8,6 +8,7 @@ type MemberProfile = {
   name: string;
   instruments: string;
   bio: string;
+  photo: string | null;
   photos: string[];
 };
 
@@ -29,6 +30,7 @@ export default function Member() {
             name: data.name,
             instruments: data.instruments ?? '',
             bio: data.bio ?? '',
+            photo: data.photo ?? null,
             photos: Array.isArray(data.photos) ? data.photos : [],
           });
         }
@@ -52,7 +54,7 @@ export default function Member() {
   return (
     <Box sx={{ minHeight: '100vh' }}>
       <BandNav />
-      <Container maxWidth="md" sx={{ py: { xs: 5, md: 8 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 5, md: 8 } }}>
         {missing && (
           <Typography align="center" color="text.secondary">
             That member is not on the lineup.
@@ -60,44 +62,66 @@ export default function Member() {
         )}
         {member && (
           <>
-            <Typography variant="h3" component="h1">
-              {member.name}
-            </Typography>
-            {member.instruments && (
-              <Typography align="center" sx={{ mt: 1 }} color="text.secondary">
-                {member.instruments}
-              </Typography>
-            )}
-            {paragraphs.map((paragraph) => (
-              <Typography key={paragraph.slice(0, 48)} sx={{ mt: 2 }}>
-                {paragraph}
-              </Typography>
-            ))}
-            {member.photos.length > 0 && (
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 2, md: 4 } }}>
+              {member.photo && (
+                <Box
+                  component="img"
+                  src={member.photo}
+                  alt=""
+                  sx={{
+                    width: '50%',
+                    flexShrink: 0,
+                    aspectRatio: '3 / 4',
+                    objectFit: 'cover',
+                    display: 'block',
+                    border: '2px solid',
+                    borderColor: 'secondary.main',
+                  }}
+                />
+              )}
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="h3" component="h1" align="left" sx={{ textAlign: 'left' }}>
+                  {member.name}
+                </Typography>
+                {member.instruments && (
+                  <Typography sx={{ mt: 1, textAlign: 'left' }} color="text.secondary">
+                    {member.instruments}
+                  </Typography>
+                )}
+                {paragraphs.map((paragraph) => (
+                  <Typography key={paragraph.slice(0, 48)} sx={{ mt: 2, textAlign: 'left' }}>
+                    {paragraph}
+                  </Typography>
+                ))}
+              </Box>
+            </Box>
+            {member.photos.filter((photo) => photo !== member.photo).length > 0 && (
               <Box
                 sx={{
                   mt: 4,
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+                  gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' },
                   gap: 2,
                 }}
               >
-                {member.photos.map((photo) => (
-                  <Box
-                    key={photo}
-                    component="img"
-                    src={photo}
-                    alt=""
-                    sx={{
-                      width: '100%',
-                      aspectRatio: '3 / 4',
-                      objectFit: 'cover',
-                      display: 'block',
-                      border: '2px solid',
-                      borderColor: 'secondary.main',
-                    }}
-                  />
-                ))}
+                {member.photos
+                  .filter((photo) => photo !== member.photo)
+                  .map((photo) => (
+                    <Box
+                      key={photo}
+                      component="img"
+                      src={photo}
+                      alt=""
+                      sx={{
+                        width: '100%',
+                        aspectRatio: '3 / 4',
+                        objectFit: 'cover',
+                        display: 'block',
+                        border: '2px solid',
+                        borderColor: 'secondary.main',
+                      }}
+                    />
+                  ))}
               </Box>
             )}
           </>

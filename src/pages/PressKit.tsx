@@ -1,5 +1,6 @@
 import { Box, Button, Container, Typography } from '@mui/material';
 import { songsPdfUrl } from '../shared/utils/url';
+import { trackEvent } from '../shared/utils/trackPage';
 
 const facts = [
   ['Band', 'Rage Against the Supremes (RATS)'],
@@ -31,7 +32,7 @@ export default function PressKit() {
           The set list is ready to download. Photos, a stage plot, and a longer bio sheet will be
           added here.
         </Typography>
-        <Button component="a" href={songsPdfUrl} variant="outlined" color="secondary">
+        <Button component="a" href={songsPdfUrl} variant="outlined" color="secondary" onClick={() => trackEvent('/event/epk-song-list')}>
           Download Set List and Booking Information
         </Button>
       </Container>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import MemberPhotoLink, { memberPath } from './MemberPhotoLink';
 import { epkUrl, mainVideoUrl } from '../utils/url';
+import { trackEvent } from '../utils/trackPage';
 
 type MainVideo = {
   title: string;
@@ -85,6 +86,7 @@ export default function Video() {
               controls
               playsInline
               preload="metadata"
+              onPlay={() => trackEvent('/event/main-video')}
               sx={{ width: '100%', display: 'block', backgroundColor: '#000' }}
             />
           </Box>

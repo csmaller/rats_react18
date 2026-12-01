@@ -33,5 +33,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="UPLOAD_PATH" value="storage/framework/testing/uploads"/>
+        <env name="META_ACCESS_TOKEN" value=""/>
     </php>
 </phpunit>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\YouTubeLinkRequest;
 use App\Models\MediaLink;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class YouTubeLinkController extends Controller
@@ -26,7 +27,12 @@ class YouTubeLinkController extends Controller
 
     public function store(YouTubeLinkRequest $request): RedirectResponse
     {
-        MediaLink::query()->create($this->payload($request));
+        $payload = $this->payload($request);
+
+        DB::transaction(function () use ($payload): void {
+            $link = MediaLink::query()->create($payload);
+            $this->place($link, (int) $payload['sort_order']);
+        });
 
         return redirect()
             ->route('admin.youtube.index')
@@ -42,7 +48,19 @@ class YouTubeLinkController extends Controller
 
     public function update(YouTubeLinkRequest $request, MediaLink $youtube): RedirectResponse
     {
-        $this->video($youtube)->update($this->payload($request, $youtube));
+        $link = $this->video($youtube);
+        $payload = $this->payload($request, $link);
+        $orderChanged = (int) $link->sort_order !== (int) $payload['sort_order'];
+
+        DB::transaction(function () use ($link, $payload, $orderChanged): void {
+            $link->update($payload);
+
+            if ($orderChanged) {
+                $this->place($link, (int) $payload['sort_order']);
+            } else {
+                $this->compact();
+            }
+        });
 
         return redirect()
             ->route('admin.youtube.index')
@@ -51,7 +69,10 @@ class YouTubeLinkController extends Controller
 
     public function destroy(MediaLink $youtube): RedirectResponse
     {
-        $this->video($youtube)->delete();
+        DB::transaction(function () use ($youtube): void {
+            $this->video($youtube)->delete();
+            $this->compact();
+        });
 
         return redirect()
             ->route('admin.youtube.index')
@@ -81,11 +102,54 @@ class YouTubeLinkController extends Controller
 
     private function query()
     {
+        return $this->videos()
+            ->orderBy('sort_order')
+            ->orderBy('title')
+            ->orderBy('id');
+    }
+
+    private function videos()
+    {
         return MediaLink::query()
             ->where('type', MediaLink::TYPE_VIDEO)
-            ->where('platform', 'youtube')
-            ->orderBy('sort_order')
-            ->orderBy('title');
+            ->where('platform', 'youtube');
+    }
+
+    private function place(MediaLink $link, int $position): void
+    {
+        $ordered = $this->orderedVideos()
+            ->reject(fn (MediaLink $video): bool => $video->is($link))
+            ->values();
+        $index = min(max($position, 1), $ordered->count() + 1) - 1;
+        $ordered->splice($index, 0, [$link]);
+        $this->writeOrder($ordered);
+    }
+
+    private function compact(): void
+    {
+        $this->writeOrder($this->orderedVideos());
+    }
+
+    /**
+     * @param \Illuminate\Support\Collection<int, MediaLink> $videos
+     */
+    private function writeOrder($videos): void
+    {
+        foreach ($videos->values() as $offset => $video) {
+            $number = $offset + 1;
+
+            if ((int) $video->sort_order !== $number) {
+                $video->forceFill(['sort_order' => $number])->save();
+            }
+        }
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, MediaLink>
+     */
+    private function orderedVideos()
+    {
+        return $this->query()->get();
     }
 
     private function video(MediaLink $link): MediaLink

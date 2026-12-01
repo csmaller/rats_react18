@@ -41,7 +41,7 @@
         <button class="ghost" type="submit">Search</button>
     </form>
 
-    <p class="hint"><span id="song-count">{{ $songs->count() }}</span> {{ $search !== '' ? 'matching' : 'songs on' }} the list. Double-click a title, artist, or link to edit it. It saves when you click away.</p>
+    <p class="hint"><span id="song-count">{{ $songs->count() }}</span> {{ $search !== '' ? 'matching' : 'songs on' }} the list.@if (auth()->user()?->isAdmin()) Double-click a title, artist, or link to edit it. It saves when you click away.@else Add a song below. An admin can edit or remove songs.@endif</p>
 
     <div class="panel">
         <table>
@@ -57,23 +57,25 @@
             </thead>
             <tbody id="set-list">
                 @forelse ($songs as $song)
-                    <tr data-sort="{{ $song->sort_order }}" data-published="{{ $song->is_published ? '1' : '0' }}" data-update-url="{{ route('admin.songs.update', $song) }}">
+                    <tr @if (auth()->user()?->isAdmin()) data-sort="{{ $song->sort_order }}" data-published="{{ $song->is_published ? '1' : '0' }}" data-update-url="{{ route('admin.songs.update', $song) }}" @endif>
                         <td>{{ $song->sort_order }}</td>
-                        <td class="editable" data-field="title" data-value="{{ $song->title }}">{{ $song->title }}</td>
-                        <td class="editable" data-field="artist" data-value="{{ $song->artist }}">{{ $song->artist }}</td>
-                        <td class="editable" data-field="audio_url" data-value="{{ $song->audio_url }}">{{ $song->audio_url ?: 'Add link' }}</td>
+                        <td @class(['editable' => auth()->user()?->isAdmin()]) @if (auth()->user()?->isAdmin()) data-field="title" data-value="{{ $song->title }}" @endif>{{ $song->title }}</td>
+                        <td @class(['editable' => auth()->user()?->isAdmin()]) @if (auth()->user()?->isAdmin()) data-field="artist" data-value="{{ $song->artist }}" @endif>{{ $song->artist }}</td>
+                        <td @class(['editable' => auth()->user()?->isAdmin()]) @if (auth()->user()?->isAdmin()) data-field="audio_url" data-value="{{ $song->audio_url }}" @endif>{{ $song->audio_url ?: 'Add link' }}</td>
                         <td>
                             <span class="badge {{ $song->is_published ? 'on' : '' }}">
                                 {{ $song->is_published ? 'Live' : 'Hidden' }}
                             </span>
                         </td>
                         <td class="actions">
-                            <a class="button ghost" href="{{ route('admin.songs.edit', $song) }}">Edit</a>
-                            <form method="POST" action="{{ route('admin.songs.destroy', $song) }}" onsubmit="return confirm('Remove this song from the set list?')">
-                                @csrf
-                                @method('DELETE')
-                                <button class="danger" type="submit">Delete</button>
-                            </form>
+                            @if (auth()->user()?->isAdmin())
+                                <a class="button ghost" href="{{ route('admin.songs.edit', $song) }}">Edit</a>
+                                <form method="POST" action="{{ route('admin.songs.destroy', $song) }}" onsubmit="return confirm('Remove this song from the set list?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="danger" type="submit">Delete</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -86,6 +88,7 @@
     </div>
 
     <script>
+        const canEditSongs = @json((bool) auth()->user()?->isAdmin());
         const csrf = document.querySelector('#add-song input[name="_token"]').value;
         const list = document.getElementById('set-list');
 
@@ -201,17 +204,23 @@
             const row = document.createElement('tr');
             row.dataset.sort = String(song.sort_order);
             row.dataset.published = song.is_published ? '1' : '0';
-            row.dataset.updateUrl = song.update_url;
+            if (canEditSongs) {
+                row.dataset.updateUrl = song.update_url;
+            }
 
             const order = document.createElement('td');
             order.textContent = song.sort_order;
 
             const cell = (field, value) => {
                 const column = document.createElement('td');
-                column.className = 'editable';
-                column.dataset.field = field;
-                column.dataset.value = value || '';
-                paintCell(column);
+                if (canEditSongs) {
+                    column.className = 'editable';
+                    column.dataset.field = field;
+                    column.dataset.value = value || '';
+                    paintCell(column);
+                } else {
+                    column.textContent = value || (field === 'audio_url' ? 'Add link' : '');
+                }
                 return column;
             };
 
@@ -223,30 +232,34 @@
 
             const actions = document.createElement('td');
             actions.className = 'actions';
-            const edit = document.createElement('a');
-            edit.className = 'button ghost';
-            edit.href = song.edit_url;
-            edit.textContent = 'Edit';
-            const remove = document.createElement('form');
-            remove.method = 'POST';
-            remove.action = song.destroy_url;
-            remove.onsubmit = () => confirm('Remove this song from the set list?');
-            const token = document.createElement('input');
-            token.type = 'hidden';
-            token.name = '_token';
-            token.value = csrf;
-            const method = document.createElement('input');
-            method.type = 'hidden';
-            method.name = '_method';
-            method.value = 'DELETE';
-            const button = document.createElement('button');
-            button.className = 'danger';
-            button.type = 'submit';
-            button.textContent = 'Delete';
-            remove.append(token, method, button);
-            actions.append(edit, remove);
+            if (canEditSongs) {
+                const edit = document.createElement('a');
+                edit.className = 'button ghost';
+                edit.href = song.edit_url;
+                edit.textContent = 'Edit';
+                const remove = document.createElement('form');
+                remove.method = 'POST';
+                remove.action = song.destroy_url;
+                remove.onsubmit = () => confirm('Remove this song from the set list?');
+                const token = document.createElement('input');
+                token.type = 'hidden';
+                token.name = '_token';
+                token.value = csrf;
+                const method = document.createElement('input');
+                method.type = 'hidden';
+                method.name = '_method';
+                method.value = 'DELETE';
+                const button = document.createElement('button');
+                button.className = 'danger';
+                button.type = 'submit';
+                button.textContent = 'Delete';
+                remove.append(token, method, button);
+                actions.append(edit, remove);
+            }
             row.append(order, cell('title', song.title), cell('artist', song.artist), cell('audio_url', song.audio_url), status, actions);
-            bindRow(row);
+            if (canEditSongs) {
+                bindRow(row);
+            }
 
             const next = [...list.querySelectorAll('tr[data-sort]')]
                 .find((existing) => Number(existing.dataset.sort) > song.sort_order);

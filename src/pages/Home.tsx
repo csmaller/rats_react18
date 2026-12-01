@@ -3,12 +3,14 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import BandNav, { HomeSection } from '../shared/components/BandNav';
 import Video from '../shared/components/Video';
+import Shows from './Shows';
 import Songs from './Songs';
 import Contact from './Contact';
 import Epk from './Epk';
 import logo from '../assets/logo_transparent.png';
+import { trackPage } from '../shared/utils/trackPage';
 
-const sectionIds = ['home', 'media', 'contact', 'songs', 'epk'] as const;
+const sectionIds = ['home', 'shows', 'media', 'contact', 'songs', 'epk'] as const;
 type SectionId = (typeof sectionIds)[number];
 
 function isSectionId(value: string): value is SectionId {
@@ -17,9 +19,15 @@ function isSectionId(value: string): value is SectionId {
 
 function rememberSection(id: SectionId) {
   const next = `#${id}`;
-  if (window.location.pathname === '/' && window.location.hash !== next) {
+  if (window.location.pathname !== '/') {
+    return;
+  }
+
+  if (window.location.hash !== next) {
     window.history.replaceState(window.history.state, '', next);
   }
+
+  trackPage(`/${next}`);
 }
 
 function sectionTop(main: HTMLElement, id: SectionId) {
@@ -66,6 +74,11 @@ function scrollToSection(id: SectionId, behavior: ScrollBehavior) {
 const Home = () => {
   const { hash } = useLocation();
   const pinned = useRef<SectionId | null>(null);
+
+  useEffect(() => {
+    const id = hash.replace('#', '');
+    trackPage(`/#${isSectionId(id) ? id : 'home'}`);
+  }, [hash]);
 
   const go = (section: HomeSection) => {
     pinned.current = section;
@@ -145,7 +158,9 @@ const Home = () => {
   return (
     <Container
       id="main"
+      disableGutters
       sx={{
+        position: 'relative',
         overflowY: 'scroll',
         height: '100vh',
         width: '100%',
@@ -174,14 +189,20 @@ const Home = () => {
             alt="Rage Against the Supremes"
             sx={{ width: { xs: 'min(86vw, 340px)', md: 'min(52vw, 520px)' }, height: 'auto' }}
           />
-          <Typography variant="h3" component="h1" sx={{ mt: 3, letterSpacing: '0.04em' }}>
-            Ski Town Party Music
+          <Typography
+            variant="h3"
+            component="h3"
+            sx={{ mt: 3, letterSpacing: '0.04em', fontSize: { xs: '1.5rem', md: '2rem' } }}
+          >
+            The Most Dangerous Cover Band In The World
           </Typography>
           <Typography sx={{ mt: 1.5, maxWidth: 560, color: 'text.secondary', fontStyle: 'italic' }}>
-            The most dangerous cover band in the world.
+            The Best In Ski Town Party Music
           </Typography>
         </Container>
         <Container className="container" sx={{ px: { xs: 1, sm: 4 } }}>
+          <Shows />
+          <Divider sx={{ height: 20 }} />
           <Video />
           <Divider sx={{ height: 20 }} />
         </Container>

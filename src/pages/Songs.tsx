@@ -5,6 +5,7 @@ import { RootState, AppDispatch } from '../store/store';
 import { fetchSongs } from '../store/slices/songsSlice';
 import songsData from '../data/songs.json';
 import { songsPdfUrl } from '../shared/utils/url';
+import { trackEvent } from '../shared/utils/trackPage';
 
 
 const Songs: React.FC = () => {
@@ -26,7 +27,7 @@ const Songs: React.FC = () => {
         </Typography>
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-        <Button component="a" href={songsPdfUrl} variant="outlined">
+        <Button component="a" href={songsPdfUrl} variant="outlined" onClick={() => trackEvent('/event/epk-song-list')}>
           Download Set List and Booking Information
         </Button>
       </Box>

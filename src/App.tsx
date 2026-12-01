@@ -1,9 +1,10 @@
 
-import React, { useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Home from './pages/Home';
 import Epk from './pages/Epk';
 import Media from './pages/Media';
+import Shows from './pages/Shows';
 import Member from './pages/Member';
 import AdminLogin from './pages/AdminLogin';
 import AdminPanel from './pages/AdminPanel';
@@ -11,16 +12,34 @@ import { Divider, Container, Box, Link } from '@mui/material';
 import ScrollToTop from './shared/utils/scrollToTop';
 import SocialLinks from './shared/components/SocialLinks';
 import { adminUrl } from './shared/utils/url';
+import { trackPage } from './shared/utils/trackPage';
 
 const App: React.FC = () => {
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname !== '/' && location.pathname !== '/videos') {
+      trackPage(location.pathname);
+    }
+  }, [location.pathname]);
  
   return (
-      <Container sx={{ maxWidth: '100% !important' }} disableGutters >
+      <Container
+        disableGutters
+        sx={{
+          maxWidth: '100% !important',
+          boxSizing: 'border-box',
+          '@media (min-width: 1440px)': {
+            px: '72px',
+          },
+        }}
+      >
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/epk" element={<Epk />} />
           <Route path="/media" element={<Media />} />
+          <Route path="/gigs" element={<Shows schedule />} />
           <Route path="/members/:slug" element={<Member />} />
           <Route path="/videos" element={<Navigate to="/media" replace />} />
           <Route

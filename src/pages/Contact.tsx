@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import Honeypot from '../shared/components/Honeypot';
 import { contactInfoUrl, songsPdfUrl } from '../shared/utils/url';
+import { trackEvent } from '../shared/utils/trackPage';
 
 type ContactInfo = {
   note: string;
@@ -117,7 +118,7 @@ const Contact: React.FC = () => {
       >
         <Box>
           <Typography sx={{ mb: 2 }}>
-            <Link href={songsPdfUrl} color="secondary">
+            <Link href={songsPdfUrl} color="secondary" onClick={() => trackEvent('/event/epk-song-list')}>
               Download Set List and Booking Information
             </Link>
           </Typography>
